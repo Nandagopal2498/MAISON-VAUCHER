@@ -24,12 +24,17 @@ import { Button } from "@/components/ui/Button";
 type SortOption = ProductSortOption;
 const ITEMS_PER_PAGE = 9;
 
+const BUDGET_PILLS = [
+  { label: "All Timepieces", minPrice: DEFAULT_FILTERS.minPrice, maxPrice: DEFAULT_FILTERS.maxPrice },
+  { label: "Under ₹50,000", minPrice: DEFAULT_FILTERS.minPrice, maxPrice: 50000 },
+  { label: "₹50,000 – ₹2,00,000", minPrice: 50000, maxPrice: 200000 },
+  { label: "₹2,00,000 – ₹10,00,000", minPrice: 200000, maxPrice: 1000000 },
+  { label: "Haute Horlogerie ₹10,00,000+", minPrice: 1000000, maxPrice: DEFAULT_FILTERS.maxPrice },
+] as const;
+
 export function ShopClient() {
   const searchParams = useSearchParams();
   const router = useRouter();
-
-  const minPriceParam = searchParams.get("minPrice");
-  const minPrice = minPriceParam ? Number(minPriceParam) : undefined;
 
   const [filters, setFilters] = useState<FilterState>(() => {
     const brandParam = searchParams.get("brand");
@@ -38,12 +43,23 @@ export function ShopClient() {
     const sizeParam = searchParams.get("size");
     const movementParam = searchParams.get("movement");
     const dialParam = searchParams.get("dial");
+    const minPriceParam = searchParams.get("minPrice");
     const maxPriceParam = searchParams.get("maxPrice");
     const stockParam = searchParams.get("inStock");
 
+    const parsedMin = minPriceParam ? Number(minPriceParam) : DEFAULT_FILTERS.minPrice;
+    const parsedMax = maxPriceParam ? Number(maxPriceParam) : DEFAULT_FILTERS.maxPrice;
+
     return {
       brands: brandParam ? brandParam.split(",").filter(Boolean) : [],
-      maxPrice: maxPriceParam ? Number(maxPriceParam) : DEFAULT_FILTERS.maxPrice,
+      minPrice:
+        !Number.isNaN(parsedMin) && parsedMin >= DEFAULT_FILTERS.minPrice
+          ? parsedMin
+          : DEFAULT_FILTERS.minPrice,
+      maxPrice:
+        !Number.isNaN(parsedMax) && parsedMax <= DEFAULT_FILTERS.maxPrice
+          ? parsedMax
+          : DEFAULT_FILTERS.maxPrice,
       straps: strapParam ? strapParam.split(",").filter(Boolean) : [],
       gender:
         genderParam === "Men's" || genderParam === "Unisex"
@@ -86,8 +102,8 @@ export function ShopClient() {
     if (nextQuery.trim()) params.set("q", nextQuery.trim());
     if (nextFilters.brands.length > 0)
       params.set("brand", nextFilters.brands.join(","));
-    if (minPrice && !Number.isNaN(minPrice))
-      params.set("minPrice", String(minPrice));
+    if (nextFilters.minPrice > DEFAULT_FILTERS.minPrice)
+      params.set("minPrice", String(nextFilters.minPrice));
     if (nextFilters.maxPrice < DEFAULT_FILTERS.maxPrice)
       params.set("maxPrice", String(nextFilters.maxPrice));
     if (nextFilters.straps.length > 0)
@@ -131,6 +147,13 @@ export function ShopClient() {
     gridTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  const handleBudgetPill = (nextMin: number, nextMax: number) => {
+    const nextFilters = { ...filters, minPrice: nextMin, maxPrice: nextMax };
+    setFilters(nextFilters);
+    setPage(1);
+    syncUrl(nextFilters, sort, 1, query, viewMode);
+  };
+
   const handleReset = () => {
     setFilters(DEFAULT_FILTERS);
     setSort("popular");
@@ -139,16 +162,9 @@ export function ShopClient() {
   };
 
   const sorted = useMemo(() => {
-    const filtered = filterProducts(
-      products,
-      {
-        ...filters,
-        minPrice: minPrice && !Number.isNaN(minPrice) ? minPrice : undefined,
-      },
-      query
-    );
+    const filtered = filterProducts(products, filters, query);
     return sortProducts(filtered, sort);
-  }, [filters, minPrice, query, sort]);
+  }, [filters, query, sort]);
 
   const {
     items: paginated,
@@ -236,6 +252,7 @@ export function ShopClient() {
                 filters.dialColors.length +
                 (filters.gender !== "all" ? 1 : 0) +
                 (filters.inStockOnly ? 1 : 0) +
+                (filters.minPrice > DEFAULT_FILTERS.minPrice ? 1 : 0) +
                 (filters.maxPrice < DEFAULT_FILTERS.maxPrice ? 1 : 0) >
               0
                 ? ` (${
@@ -246,6 +263,7 @@ export function ShopClient() {
                     filters.dialColors.length +
                     (filters.gender !== "all" ? 1 : 0) +
                     (filters.inStockOnly ? 1 : 0) +
+                    (filters.minPrice > DEFAULT_FILTERS.minPrice ? 1 : 0) +
                     (filters.maxPrice < DEFAULT_FILTERS.maxPrice ? 1 : 0)
                   })`
                 : ""}
@@ -265,7 +283,7 @@ export function ShopClient() {
               onChange={(e) => handleSortChange(e.target.value as SortOption)}
               className="rounded-sm border border-outline-subtle bg-surface-card px-3.5 py-2 text-xs font-medium text-neutral-200 focus:border-primary focus:outline-none"
             >
-              <option value="popular">Popular (In Stock First)</option>
+              <option value="popular">Featured (In Stock First)</option>
               <option value="in-stock">Availability: In Stock First</option>
               <option value="best-sellers">Best Sellers</option>
               <option value="newest">New Arrivals</option>
@@ -323,9 +341,38 @@ export function ShopClient() {
         </div>
 
         <div ref={gridTopRef} className="lg:col-span-9">
+          {/* Quick-Filter Budget Pills */}
+          <div
+            role="group"
+            aria-label="Quick budget filters"
+            className="mb-5 flex flex-wrap items-center gap-2"
+          >
+            {BUDGET_PILLS.map((pill) => {
+              const active =
+                filters.minPrice === pill.minPrice &&
+                filters.maxPrice === pill.maxPrice;
+              return (
+                <button
+                  key={pill.label}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleBudgetPill(pill.minPrice, pill.maxPrice)}
+                  className={`min-h-[36px] rounded-sm border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    active
+                      ? "border-primary bg-primary text-surface"
+                      : "border-outline-subtle bg-surface-card text-neutral-300 hover:border-outline-gold hover:text-primary"
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              );
+            })}
+          </div>
+
           {/* Active Filter Chips */}
           {(query.trim() ||
             filters.brands.length > 0 ||
+            filters.minPrice > DEFAULT_FILTERS.minPrice ||
             filters.maxPrice < DEFAULT_FILTERS.maxPrice ||
             filters.straps.length > 0 ||
             filters.gender !== "all" ||
@@ -360,6 +407,21 @@ export function ShopClient() {
                   <X className="h-3 w-3" />
                 </button>
               ))}
+              {filters.minPrice > DEFAULT_FILTERS.minPrice && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleFiltersChange({
+                      ...filters,
+                      minPrice: DEFAULT_FILTERS.minPrice,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-outline-gold-subtle bg-primary-container/60 px-3 py-1 text-xs text-primary hover:border-primary"
+                >
+                  <span>Min: {formatINR(filters.minPrice)}</span>
+                  <X className="h-3 w-3" />
+                </button>
+              )}
               {filters.maxPrice < DEFAULT_FILTERS.maxPrice && (
                 <button
                   type="button"

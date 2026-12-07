@@ -116,6 +116,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
     setLastRemoved(null);
     setToastMessage("Added to cart");
+    setIsDrawerOpen(true);
     return { ok: true };
   };
 

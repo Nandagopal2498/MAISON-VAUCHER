@@ -70,7 +70,8 @@ export function ProductCard({
     }
   };
 
-  const isOutOfStock = !product.inStock;
+  const isOutOfStock = !product.inStock || product.stock === 0;
+  const isHauteHorlogerie = product.price >= 1000000;
   const discount = computeDiscountPercent(product.price, product.oldPrice);
   const badgeLabel = badgeOverride
     ? badgeOverride
@@ -168,13 +169,21 @@ export function ProductCard({
           </button>
 
           {/* Hover Quick Actions */}
-          <div className="absolute right-3 top-3 flex flex-col gap-2 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
-            <span
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/40 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+          <div className="absolute right-3 bottom-3 z-10 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setQuickViewOpen(true);
+              }}
               aria-label={`Quick view ${product.name}`}
+              title={`Quick view ${product.name}`}
               className="flex h-8 w-8 items-center justify-center rounded-sm border border-outline-subtle bg-surface/90 text-neutral-200 transition-colors hover:border-primary hover:text-primary"
             >
               <Eye className="h-4 w-4" />
-            </span>
+            </button>
           </div>
         </Link>
 
@@ -190,7 +199,12 @@ export function ProductCard({
             {product.name}
           </Link>
 
-          <p className="mt-1.5 select-none text-xs leading-relaxed text-neutral-300">
+          <p
+            title={`${product.caseSize} mm · ${product.specs.movement} · New${
+              product.reference ? ` · ${product.reference}` : ""
+            }`}
+            className="mt-1.5 select-none text-xs leading-relaxed text-neutral-300"
+          >
             {product.caseSize} mm · {product.specs.movement} · New
             {product.reference ? ` · ${product.reference}` : ""}
           </p>
@@ -261,37 +275,60 @@ export function ProductCard({
           </p>
         )}
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <Button
-            variant={isOutOfStock ? "disabled" : "primary"}
-            size="sm"
-            disabled={isOutOfStock}
-            onClick={handleAdd}
-            className="min-h-[44px] w-full sm:flex-1"
-          >
-            {isOutOfStock ? (
-              "Out of Stock"
-            ) : added ? (
-              <>
-                <Check className="h-3.5 w-3.5" />
-                Added ✓
-              </>
-            ) : (
-              <>
-                <ShoppingBag className="h-3.5 w-3.5" />
-                Add to Cart
-              </>
-            )}
-          </Button>
-          <button
-            type="button"
-            onClick={() => setQuickViewOpen(true)}
-            aria-label={`Quick view ${product.name}`}
-            title={`Quick view ${product.name}`}
-            className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-sm border border-outline-gold px-3 py-2 text-xs font-medium uppercase tracking-wider text-primary transition-colors hover:bg-primary-container hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:w-auto"
-          >
-            <Eye className="h-3.5 w-3.5" />
-            <span>View</span>
-          </button>
+          {isHauteHorlogerie ? (
+            <>
+              <Button
+                href={`/product/${product.slug}`}
+                variant="primary"
+                size="sm"
+                className="min-h-[44px] w-full sm:flex-1"
+              >
+                View Timepiece
+              </Button>
+              <Button
+                href="/concierge"
+                variant="outline"
+                size="sm"
+                className="min-h-[44px] w-full shrink-0 sm:w-auto"
+              >
+                Concierge
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant={isOutOfStock ? "disabled" : "primary"}
+                size="sm"
+                disabled={isOutOfStock}
+                onClick={handleAdd}
+                className="min-h-[44px] w-full sm:flex-1"
+              >
+                {isOutOfStock ? (
+                  "Out of Stock"
+                ) : added ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    Added ✓
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag className="h-3.5 w-3.5" />
+                    Add to Cart
+                  </>
+                )}
+              </Button>
+              <button
+                type="button"
+                onClick={() => setQuickViewOpen(true)}
+                aria-label={`Quick view ${product.name}`}
+                title={`Quick view ${product.name}`}
+                className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-1.5 rounded-sm border border-outline-gold px-3 py-2 text-xs font-medium uppercase tracking-wider text-primary transition-colors hover:bg-primary-container hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:w-auto"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span>View</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 

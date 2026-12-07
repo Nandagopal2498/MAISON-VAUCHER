@@ -9,11 +9,12 @@ import {
   CASE_SIZE_OPTIONS,
 } from "@/data/products";
 import { filterProducts } from "@/lib/products";
-import { formatINR } from "@/lib/format";
+import { formatINR, formatMaisonDisplay } from "@/lib/format";
 import { Button } from "@/components/ui/Button";
 
 export interface FilterState {
   brands: string[];
+  minPrice: number;
   maxPrice: number;
   straps: string[];
   gender: "all" | "Men's" | "Unisex";
@@ -25,6 +26,7 @@ export interface FilterState {
 
 export const DEFAULT_FILTERS: FilterState = {
   brands: [],
+  minPrice: 5000,
   maxPrice: 7000000,
   straps: [],
   gender: "all",
@@ -175,7 +177,7 @@ export function FilterSidebar({
                   }
                   className="h-3.5 w-3.5 rounded-sm border-outline bg-surface-elevated accent-primary disabled:cursor-not-allowed"
                 />
-                <span>{brand}</span>
+                <span>{formatMaisonDisplay(brand)}</span>
               </span>
               <span className="text-[11px] text-neutral-400">({count})</span>
             </label>
@@ -183,33 +185,122 @@ export function FilterSidebar({
         })}
       </FilterGroup>
 
-      {/* Max Price */}
-      <FilterGroup title="Max Price" defaultOpen>
+      {/* Price Range (Dual Handle + Numeric Inputs) */}
+      <FilterGroup title="Price Range" defaultOpen>
         <div className="flex items-center justify-between text-xs">
-          <span className="text-neutral-400">Up to</span>
-          <span className="font-semibold text-neutral-100">
+          <span className="font-medium text-neutral-200">
+            {formatINR(filters.minPrice)}
+          </span>
+          <span className="text-neutral-500">–</span>
+          <span className="font-medium text-neutral-200">
             {formatINR(filters.maxPrice)}
           </span>
         </div>
-        <input
-          id="max-price-slider"
-          aria-label="Max Price"
-          type="range"
-          min={0}
-          max={100}
-          step={1}
-          value={priceToSlider(filters.maxPrice)}
-          onChange={(e) =>
-            onChange({
-              ...filters,
-              maxPrice: sliderToPrice(Number(e.target.value)),
-            })
-          }
-          className="w-full cursor-pointer accent-primary"
-        />
-        <div className="flex justify-between text-[10px] text-neutral-400">
-          <span>₹5,000</span>
-          <span>₹70,00,000</span>
+
+        {/* Dual-handle slider */}
+        {(() => {
+          const minPos = priceToSlider(filters.minPrice);
+          const maxPos = priceToSlider(filters.maxPrice);
+          return (
+            <div className="relative flex h-6 items-center">
+              <div className="h-1.5 w-full rounded-full bg-surface-elevated" />
+              <div
+                className="pointer-events-none absolute h-1.5 rounded-full bg-primary"
+                style={{
+                  left: `${minPos}%`,
+                  width: `${Math.max(0, maxPos - minPos)}%`,
+                }}
+              />
+              <input
+                id="min-price-slider"
+                aria-label="Minimum Price"
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={minPos}
+                onChange={(e) => {
+                  const nextMin = Math.min(
+                    sliderToPrice(Number(e.target.value)),
+                    filters.maxPrice
+                  );
+                  onChange({ ...filters, minPrice: nextMin });
+                }}
+                className="pointer-events-none absolute inset-0 h-full w-full appearance-none bg-transparent accent-primary [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-primary [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
+              />
+              <input
+                id="max-price-slider"
+                aria-label="Maximum Price"
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={maxPos}
+                onChange={(e) => {
+                  const nextMax = Math.max(
+                    sliderToPrice(Number(e.target.value)),
+                    filters.minPrice
+                  );
+                  onChange({ ...filters, maxPrice: nextMax });
+                }}
+                className="pointer-events-none absolute inset-0 h-full w-full appearance-none bg-transparent accent-primary [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:cursor-pointer [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-primary [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-primary"
+              />
+            </div>
+          );
+        })()}
+
+        {/* Editable Min/Max Numeric Inputs */}
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <div>
+            <label
+              htmlFor="min-price-input"
+              className="mb-1 block text-[10px] uppercase tracking-wider text-neutral-400"
+            >
+              Min (₹)
+            </label>
+            <input
+              id="min-price-input"
+              type="number"
+              min={5000}
+              max={filters.maxPrice}
+              step={1000}
+              value={filters.minPrice}
+              onChange={(e) => {
+                const raw = Number(e.target.value);
+                if (Number.isNaN(raw)) return;
+                onChange({
+                  ...filters,
+                  minPrice: Math.max(5000, Math.min(raw, filters.maxPrice)),
+                });
+              }}
+              className="w-full rounded-sm border border-outline-subtle bg-surface px-2.5 py-1.5 text-xs text-neutral-100 focus:border-primary focus:outline-none"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="max-price-input"
+              className="mb-1 block text-[10px] uppercase tracking-wider text-neutral-400"
+            >
+              Max (₹)
+            </label>
+            <input
+              id="max-price-input"
+              type="number"
+              min={filters.minPrice}
+              max={7000000}
+              step={1000}
+              value={filters.maxPrice}
+              onChange={(e) => {
+                const raw = Number(e.target.value);
+                if (Number.isNaN(raw)) return;
+                onChange({
+                  ...filters,
+                  maxPrice: Math.min(7000000, Math.max(raw, filters.minPrice)),
+                });
+              }}
+              className="w-full rounded-sm border border-outline-subtle bg-surface px-2.5 py-1.5 text-xs text-neutral-100 focus:border-primary focus:outline-none"
+            />
+          </div>
         </div>
       </FilterGroup>
 

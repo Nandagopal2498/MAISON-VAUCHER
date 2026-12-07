@@ -42,3 +42,19 @@ export function formatDateIST(isoString: string): string {
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   return `${get("day")} ${get("month")} ${get("year")}, ${get("hour")}:${get("minute")} IST`;
 }
+
+const BRAND_DISPLAY_OVERRIDES: Record<string, string> = {
+  FERRAGAMO: "Ferragamo",
+  TIMEX: "Timex",
+  VERSACE: "Versace",
+  "ASTON MARTIN": "Aston Martin",
+  GC: "GC",
+};
+
+/**
+ * Normalizes brand display casing for filter sidebars and navigation menus
+ * without altering the underlying canonical brand string.
+ */
+export function formatMaisonDisplay(brand: string): string {
+  return BRAND_DISPLAY_OVERRIDES[brand] ?? brand;
+}
