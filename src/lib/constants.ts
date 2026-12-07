@@ -1,0 +1,14 @@
+export const WARRANTY_YEARS = 5;
+export const MAX_INSURED_VALUE = 7000000;
+export const INSURED_VALUE_LIMIT = MAX_INSURED_VALUE;
+export const MIN_WATCH_PRICE = 5000;
+export const WHITE_GLOVE_FEE = 4500;
+export const WHITE_GLOVE_CITIES = ["Mumbai", "Delhi"] as const;
+export const STANDARD_DELIVERY_BUSINESS_DAYS = { min: 2, max: 4 } as const;
+export const SAME_DAY_CUTOFF_TIME = "14:00 IST";
+export const SAME_DAY_CUTOFF_HOUR = 14;
+export const SAME_DAY_CITIES_TEXT = "Mumbai & Delhi NCR";
+export const RETURN_DAYS = 14;
+export const RETURN_WINDOW_DAYS = RETURN_DAYS;
+export const REFUND_DAYS = 3;
+export const COD_MAX_TOTAL = 100000;
